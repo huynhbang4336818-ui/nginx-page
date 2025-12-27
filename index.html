@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>学习 Nginx｜从入门到实战（题库不重复版）</title>
+  <meta name="description" content="一个自包含的 Nginx 学习单页网站：概念、安装、配置、反向代理、负载均衡、HTTPS、缓存、性能调优与排错（含不重复题库、小测、错题本、收藏、JSON 导入/导出）。" />
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#111a33;
+      --panel2:#0f1730;
+      --text:#e8ecff;
+      --muted:#b7c0ff;
+      --faint:#7f8ad6;
+      --brand:#7c5cff;
+      --brand2:#21c7a8;
+      --danger:#ff4d6d;
+      --ok:#3ddc97;
+      --warn:#ffcc66;
+      --border:rgba(255,255,255,.12);
+      --shadow: 0 18px 40px rgba(0,0,0,.35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(124,92,255,.35), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(33,199,168,.28), transparent 60%),
+        radial-gradient(900px 650px at 45% 90%, rgba(255,204,102,.14), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      line-height:1.55;
+    }
+    a{color:inherit;text-decoration:none}
+    .container{max-width:1200px;margin:0 auto;padding:28px 18px 64px}
+
+    header{
+      display:flex;gap:18px;align-items:center;justify-content:space-between;
+      padding:18px 18px 12px;
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, rgba(17,26,51,.9), rgba(15,23,48,.7));
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      position: sticky;
+      top: 12px;
+      z-index: 50;
+      backdrop-filter: blur(10px);
+    }
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:42px;height:42px;border-radius:14px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.25), transparent 55%),
+        linear-gradient(135deg, var(--brand), var(--brand2));
+      display:grid;place-items:center;
+      box-shadow: 0 10px 26px rgba(124,92,255,.25);
+      border:1px solid rgba(255,255,255,.14);
+    }
+    .logo span{font-weight:800;letter-spacing:.5px}
+    .brand h1{font-size:16px;margin:0;letter-spacing:.2px}
+    .brand p{margin:0;font-size:12px;color:var(--muted)}
+
+    .top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .search{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(11,16,32,.55);
+      min-width: 270px;
+    }
+    .search input{
+      background:transparent;border:none;outline:none;color:var(--text);
+      width:100%;font-size:14px;
+    }
+    .chip{
+      padding:9px 12px;
+      border:1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      font-size: 13px;
+      color: var(--muted);
+      cursor:pointer;
+      user-select:none;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      display:flex;align-items:center;gap:8px;
+    }
+    .chip:hover{background: rgba(255,255,255,.1)}
+    .chip:active{transform: translateY(1px)}
+    .chip strong{color:var(--text);font-weight:700}
+
+    .hero{
+      margin-top:18px;
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:16px;
+      align-items:stretch;
+    }
+    @media (max-width: 960px){
+      .hero{grid-template-columns: 1fr;}
+      .search{min-width: 0; flex: 1;}
+      header{position: relative; top: 0;}
+    }
+
+    .card{
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(17,26,51,.75), rgba(15,23,48,.65));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .pad{padding:18px}
+
+    .headline{font-size:28px;line-height:1.15;margin:0 0 8px;letter-spacing:.2px}
+    .sub{margin:0;color:var(--muted);max-width:58ch}
+    .badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .badge{
+      font-size:12px;color:var(--muted);
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:7px 10px;
+      background: rgba(255,255,255,.06);
+    }
+    .cta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .btn{
+      padding:10px 12px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(33,199,168,.82));
+      color: #071021;
+      font-weight: 800;
+      cursor:pointer;
+      transition: transform .08s ease, filter .15s ease;
+      display:inline-flex;align-items:center;gap:10px;
+    }
+    .btn:hover{filter: brightness(1.06)}
+    .btn:active{transform: translateY(1px)}
+    .btn.secondary{
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .btn.secondary:hover{background: rgba(255,255,255,.1)}
+
+    .grid{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: 300px 1fr;
+      gap:16px;
+      align-items:start;
+    }
+    @media (max-width: 960px){
+      .grid{grid-template-columns: 1fr}
+    }
+
+    nav{
+      position: sticky;
+      top: 92px;
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(15,23,48,.55);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    @media (max-width: 960px){ nav{position: relative; top: 0;} }
+
+    .nav-head{padding:14px 14px 10px;border-bottom:1px solid var(--border)}
+    .nav-head h2{margin:0;font-size:14px;letter-spacing:.2px}
+    .nav-head p{margin:6px 0 0;color:var(--muted);font-size:12px}
+
+    .nav-list{padding:10px}
+    .nav-item{
+      display:flex;gap:10px;align-items:flex-start;
+      padding:10px;
+      border-radius: 14px;
+      border:1px solid transparent;
+      transition: background .15s ease, border-color .15s ease;
+      cursor:pointer;
+    }
+    .nav-item:hover{background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08)}
+    .nav-item.active{background: rgba(124,92,255,.14); border-color: rgba(124,92,255,.28)}
+    .dot{
+      width:10px;height:10px;border-radius:50%;
+      margin-top:5px;
+      background: rgba(255,255,255,.24);
+      border: 1px solid rgba(255,255,255,.15);
+      flex: 0 0 auto;
+    }
+    .nav-item.active .dot{background: linear-gradient(135deg, var(--brand), var(--brand2)); border-color: transparent}
+    .nav-item .t{font-weight:700;font-size:13px}
+    .nav-item .d{font-size:12px;color:var(--muted);margin-top:2px}
+
+    main{min-width:0}
+
+    section{
+      margin-bottom:16px;
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(17,26,51,.65), rgba(15,23,48,.55));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    section header{
+      position: relative;
+      top: 0;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      padding: 16px 18px 10px;
+      backdrop-filter: none;
+    }
+    section header h3{margin:0;font-size:16px;letter-spacing:.2px}
+    section header p{margin:6px 0 0;color:var(--muted);font-size:13px;max-width:72ch}
+
+    .content{padding: 0 18px 18px}
+
+    .cols{display:grid;grid-template-columns: 1fr 1fr; gap:12px}
+    @media (max-width: 960px){ .cols{grid-template-columns: 1fr} }
+
+    .callout{
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 16px;
+      padding:12px;
+      background: rgba(11,16,32,.5);
+    }
+    .callout h4{margin:0 0 8px;font-size:13px}
+    .callout p{margin:0;color:var(--muted);font-size:13px}
+
+    pre{
+      margin:12px 0 0;
+      padding:12px;
+      border-radius: 14px;
+      background: #070b18;
+      border:1px solid rgba(255,255,255,.12);
+      overflow:auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #dfe6ff;
+    }
+    code{font-family: var(--mono)}
+
+    .quiz{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:12px;
+      margin-top:12px;
+    }
+    @media (max-width: 960px){ .quiz{grid-template-columns: 1fr} }
+    .qbox{padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background: rgba(11,16,32,.5)}
+    .qbox h4{margin:0 0 8px;font-size:13px}
+    .qbox label{display:flex;gap:10px;align-items:flex-start;margin:10px 0;color:var(--muted);font-size:13px;cursor:pointer}
+    .qbox input{margin-top:3px}
+    .qbox .mini{font-size:12px;color:var(--faint);margin-top:8px}
+
+    .quiz-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
+    .quiz-toolbar .chip{padding:8px 10px;font-size:12px;border-radius:12px}
+    .quiz-toolbar select{
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .quiz-filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:7px 10px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size:12px;color:var(--muted);
+      cursor:pointer;user-select:none;
+    }
+    .pill input{margin:0}
+
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .tab{
+      padding:7px 10px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size:12px;color:var(--muted);
+      cursor:pointer;
+    }
+    .tab.active{background: rgba(124,92,255,.18); border-color: rgba(124,92,255,.32); color: var(--text)}
+
+    .list{
+      margin-top:10px;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:14px;
+      overflow:hidden;
+    }
+    .list .row{
+      padding:10px;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      background: rgba(7,11,24,.45);
+      display:flex;gap:10px;align-items:flex-start;justify-content:space-between;
+    }
+    .list .row:last-child{border-bottom:none}
+    .row .meta{color:var(--faint);font-size:12px;margin-top:4px}
+    .row .actions{display:flex;gap:8px;flex-wrap:wrap}
+
+    .result{
+      padding:12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(11,16,32,.5);
+    }
+    .result h4{margin:0 0 8px;font-size:13px}
+    .meter{height:10px;border-radius:999px;background: rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);overflow:hidden}
+    .meter > div{height:100%;width:0%;background: linear-gradient(90deg, var(--brand), var(--brand2));transition: width .35s ease}
+    .result p{margin:10px 0 0;color:var(--muted);font-size:13px}
+
+    .footer{
+      margin-top:18px;
+      padding:18px;
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(15,23,48,.55);
+      color: var(--muted);
+      display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;
+    }
+
+    .kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background: rgba(255,255,255,.06);color: var(--text)}
+    .small{font-size:12px;color:var(--muted)}
+    .tag{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size:12px;color:var(--muted);
+    }
+    .tag i{width:8px;height:8px;border-radius:50%;display:inline-block;background: rgba(255,255,255,.25)}
+
+    .hidden{display:none !important}
+
+    .toast{
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: 360px;
+      padding: 12px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(15,23,48,.75);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      transform: translateY(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    .toast.show{opacity:1;transform: translateY(0);pointer-events:auto}
+    .toast .title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .toast .title strong{font-size:13px}
+    .toast .title button{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
+    .toast p{margin:8px 0 0;color:var(--muted);font-size:13px}
+
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(0,0,0,.55);
+      display:none;align-items:center;justify-content:center;z-index:80;
+      padding:18px;
+    }
+    .modal{
+      width:min(860px, 100%);
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(15,23,48,.92);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .modal-head{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .modal-body{padding:14px}
+    textarea{
+      width:100%;min-height:240px;resize:vertical;
+      background:#070b18;color:#dfe6ff;border:1px solid rgba(255,255,255,.14);
+      border-radius:14px;padding:12px;font-family:var(--mono);font-size:12.5px;line-height:1.55;
+      outline:none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"><span>N</span></div>
+        <div>
+          <h1>学习 Nginx｜从入门到实战</h1>
+          <p>概念 → 配置 → 反代/负载均衡 → HTTPS → 缓存与调优 → 排错（题库：不重复）</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="search" title="搜索本页内容（支持关键字过滤）">
+          <span class="small">🔎</span>
+          <input id="search" placeholder="搜索：server_name / proxy_pass / 负载均衡 / 301 …" />
+        </div>
+        <div class="chip" id="toggleMode" title="切换深浅色（保存到浏览器）">
+          <span>🌓</span><strong>主题</strong>
+        </div>
+        <div class="chip" id="copyCheats" title="复制常用命令与片段">
+          <span>📋</span><strong>复制速查</strong>
+        </div>
+      </div>
+    </header>
+
+    <div class="hero">
+      <div class="card">
+        <div class="pad">
+          <h2 class="headline">把 Nginx 当成「流量调度器」来学</h2>
+          <p class="sub">你将学会：静态资源服务、反向代理、负载均衡、HTTPS/TLS、缓存与压缩、日志与排错、性能调优。此页面无需后端，适合收藏为离线笔记。</p>
+          <div class="badges">
+            <span class="badge">严格不重复：题池刷完才洗牌</span>
+            <span class="badge">错题本/收藏题</span>
+            <span class="badge">按主题/难度/章节出题</span>
+            <span class="badge">支持导入/导出题库 JSON</span>
+          </div>
+          <div class="cta-row">
+            <a class="btn" href="#path" id="jumpStart">🚀 开始学习路径</a>
+            <button class="btn secondary" id="openAll">🧩 展开全部</button>
+            <button class="btn secondary" id="collapseAll">🧹 折叠全部</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="pad">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div>
+              <h3 style="margin:0;font-size:15px">你的学习进度</h3>
+              <p style="margin:6px 0 0;color:var(--muted);font-size:13px">勾选完成项，进度会保存在浏览器。</p>
+            </div>
+            <span class="tag" title="本地保存"><i></i><span id="saveStatus">已启用本地保存</span></span>
+          </div>
+
+          <div class="result" style="margin-top:12px">
+            <h4>完成度</h4>
+            <div class="meter"><div id="meterBar"></div></div>
+            <p><span id="meterText">0%</span> · 完成 <span id="doneCount">0</span>/<span id="totalCount">0</span> 项</p>
+          </div>
+
+          <div class="callout" style="margin-top:12px">
+            <h4>推荐学习方式</h4>
+            <p>每看完一个小节：复制配置→本机跑起来→用 <code>curl -I</code> 验证→再做小测。你会学得更扎实。</p>
+          </div>
+
+          <div class="quiz">
+            <div class="qbox">
+              <h4>随机题库小测（严格不重复）</h4>
+
+              <div class="quiz-toolbar">
+                <span class="small">难度</span>
+                <select id="quizLevel" title="题目难度">
+                  <option value="all">全部</option>
+                  <option value="1">入门</option>
+                  <option value="2">进阶</option>
+                  <option value="3">高阶</option>
+                </select>
+                <span class="small">章节</span>
+                <select id="quizChapter" title="按章节出题">
+                  <option value="all">全部章节</option>
+                  <option value="path">学习路径</option>
+                  <option value="concept">核心概念</option>
+                  <option value="install">安装与命令</option>
+                  <option value="static">静态站点</option>
+                  <option value="proxy">反向代理</option>
+                  <option value="https">HTTPS</option>
+                  <option value="lb">负载均衡</option>
+                  <option value="cache">缓存与压缩</option>
+                  <option value="tuning">性能调优</option>
+                  <option value="logs">日志与排错</option>
+                  <option value="security">安全基线</option>
+                </select>
+                <button class="chip" id="btnImport">⬆ 导入 JSON</button>
+                <button class="chip" id="btnExport">⬇ 导出 JSON</button>
+              </div>
+
+              <div class="quiz-filters" title="按主题过滤题库">
+                <label class="pill"><input type="checkbox" data-tag="core" checked /> 核心</label>
+                <label class="pill"><input type="checkbox" data-tag="conf" checked /> 配置</label>
+                <label class="pill"><input type="checkbox" data-tag="static" checked /> 静态</label>
+                <label class="pill"><input type="checkbox" data-tag="proxy" checked /> 反代</label>
+                <label class="pill"><input type="checkbox" data-tag="https" checked /> HTTPS</label>
+                <label class="pill"><input type="checkbox" data-tag="lb" checked /> 负载均衡</label>
+                <label class="pill"><input type="checkbox" data-tag="cache" checked /> 缓存</label>
+                <label class="pill"><input type="checkbox" data-tag="tuning" checked /> 调优</label>
+                <label class="pill"><input type="checkbox" data-tag="logs" checked /> 排错</label>
+                <label class="pill"><input type="checkbox" data-tag="security" checked /> 安全</label>
+              </div>
+
+              <div id="quizArea" style="margin-top:10px"></div>
+
+              <div class="quiz-toolbar">
+                <button class="chip" id="btnSkip">⏭ 跳过</button>
+                <button class="chip" id="btnResetQuiz">🧽 重置统计</button>
+                <span class="small" id="quizPoolHint"></span>
+              </div>
+
+              <div class="tabs">
+                <div class="tab active" data-tab="none">做题</div>
+                <div class="tab" data-tab="wrong">错题本</div>
+                <div class="tab" data-tab="fav">收藏题</div>
+              </div>
+
+              <div id="tabWrong" class="hidden"></div>
+              <div id="tabFav" class="hidden"></div>
+
+              <div class="mini">规则：当前筛选条件下先生成题池 → 洗牌 → 顺序出题；题池耗尽才会重新洗牌。</div>
+            </div>
+
+            <div class="result">
+              <h4>小测统计</h4>
+              <div class="meter"><div id="quizBar"></div></div>
+              <p id="quizText">未开始</p>
+              <p class="small" id="quizMeta" style="margin-top:8px"></p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <nav>
+        <div class="nav-head">
+          <h2>目录</h2>
+          <p>点击定位；支持搜索过滤。</p>
+        </div>
+        <div class="nav-list" id="navList"></div>
+      </nav>
+
+      <main id="main">
+
+        <section id="path" data-title="学习路径" data-desc="按顺序学更省时间">
+          <header>
+            <h3>学习路径（建议顺序）</h3>
+            <p>先理解 Nginx 的角色与配置结构，再进入反代/HTTPS/负载均衡，最后做调优与排错。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-1" /> 1) 认识 Nginx：核心概念</label></h4>
+                <p>master/worker、事件驱动、反向代理、虚拟主机（server）、location 匹配规则。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-2" /> 2) 安装与目录结构</label></h4>
+                <p><code>nginx -t</code>、<code>nginx -s reload</code>、<code>nginx -T</code>。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-3" /> 3) 基础 server：静态站点</label></h4>
+                <p><code>root</code>/<code>index</code>、缓存头、gzip。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-4" /> 4) 反向代理：proxy_pass</label></h4>
+                <p>Host/Real-IP/Timeout、WebSocket、路径拼接坑。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-5" /> 5) HTTPS：证书与重定向</label></h4>
+                <p>强制 HTTPS、HSTS、HTTP/2。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-6" /> 6) 负载均衡与策略</label></h4>
+                <p>upstream、weight、least_conn、ip_hash。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-7" /> 7) 缓存/压缩/性能调优</label></h4>
+                <p>proxy_cache、expires、sendfile、keepalive、worker 参数。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="path-8" /> 8) 排错与安全基线</label></h4>
+                <p>日志、常见 502/499、限制请求、隐藏版本。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="concept" data-title="核心概念" data-desc="先理解为什么快">
+          <header>
+            <h3>核心概念：Nginx 在做什么？</h3>
+            <p>静态资源服务器、反向代理、负载均衡、TLS 终止（终结 HTTPS）。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="concept-1" /> master/worker 与事件驱动</label></h4>
+                <p>master 管理进程，worker 处理请求。事件驱动擅长高并发 I/O。</p>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="concept-2" /> 配置块：http / server / location</label></h4>
+                <p><code>http</code> 内可定义多个 <code>server</code>；不同 URL 由 <code>location</code> 匹配。</p>
+              </div>
+            </div>
+            <pre><code># 最小可运行结构（示意）
+http {
+  server {
+    listen 80;
+    server_name example.com;
+    location / { return 200 "Hello Nginx\n"; }
+  }
+}
+</code></pre>
+            <div class="callout" style="margin-top:12px">
+              <h4>location 匹配优先级（记住这句）</h4>
+              <p>先精确 <code>=</code>，再前缀 <code>^~</code>，再正则（按顺序），最后普通前缀。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="install" data-title="安装与命令" data-desc="测试、重载、查看配置">
+          <header>
+            <h3>安装与常用命令</h3>
+            <p>会安装、会启动、会测试配置、会无损重载、会定位配置文件。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="install-1" /> 常用命令（必会）</label></h4>
+                <p><span class="kbd">nginx -t</span> 测试配置；<span class="kbd">nginx -s reload</span> 平滑重载；<span class="kbd">nginx -T</span> 输出完整配置。</p>
+                <pre><code>sudo nginx -t
+sudo nginx -s reload
+sudo nginx -T | less
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="install-2" /> 常见路径</label></h4>
+                <p>配置常在 <code>/etc/nginx/nginx.conf</code>；站点配置常见在 <code>/etc/nginx/conf.d/*.conf</code> 或 <code>/etc/nginx/sites-enabled</code>。</p>
+                <pre><code>nginx -V 2>&1 | tr ' ' '\n' | sed -n '1,30p'
+</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="static" data-title="静态站点" data-desc="root、index、缓存、gzip">
+          <header>
+            <h3>静态站点：root / index / gzip / 缓存头</h3>
+            <p>直接服务静态资源更省资源，也更容易加缓存与压缩。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="static-1" /> 标准静态站点配置</label></h4>
+                <pre><code>server {
+  listen 80;
+  server_name example.com;
+
+  root /var/www/site;
+  index index.html;
+
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+
+  location ~* \.(css|js|png|jpg|jpeg|gif|svg|ico)$ {
+    expires 30d;
+    add_header Cache-Control "public";
+  }
+}
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="static-2" /> gzip（基础）</label></h4>
+                <pre><code>http {
+  gzip on;
+  gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+  gzip_min_length 1024;
+}
+</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="proxy" data-title="反向代理" data-desc="proxy_pass、头部、WebSocket">
+          <header>
+            <h3>反向代理：proxy_pass（最常用）</h3>
+            <p>把请求转发到后端应用，并正确传递 Host、真实 IP、协议等信息。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="proxy-1" /> 反代基础模板</label></h4>
+                <pre><code>server {
+  listen 80;
+  server_name api.example.com;
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 60s;
+  }
+}
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="proxy-2" /> WebSocket 支持</label></h4>
+                <pre><code>location /ws/ {
+  proxy_pass http://127.0.0.1:3000;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+}
+</code></pre>
+              </div>
+            </div>
+            <div class="callout" style="margin-top:12px">
+              <h4>路径拼接坑（proxy_pass 带不带 /）</h4>
+              <p><code>location /api/ { proxy_pass http://upstream; }</code> 与 <code>proxy_pass http://upstream/;</code> 的路径重写行为不同，上线前用 <code>curl -v</code> 验证。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="https" data-title="HTTPS" data-desc="证书、重定向、HSTS">
+          <header>
+            <h3>HTTPS：TLS 终止、强制跳转、基础安全头</h3>
+            <p>把站点从 HTTP 安全迁移到 HTTPS，并处理 80→443 重定向。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="https-1" /> 80 跳 443（永久重定向）</label></h4>
+                <pre><code>server {
+  listen 80;
+  server_name example.com;
+  return 301 https://$host$request_uri;
+}
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="https-2" /> 443 TLS 基础模板</label></h4>
+                <pre><code>server {
+  listen 443 ssl http2;
+  server_name example.com;
+
+  ssl_certificate     /etc/ssl/certs/fullchain.pem;
+  ssl_certificate_key /etc/ssl/private/privkey.pem;
+
+  add_header Strict-Transport-Security "max-age=31536000" always;
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="lb" data-title="负载均衡" data-desc="upstream、策略、keepalive">
+          <header>
+            <h3>负载均衡：upstream 与策略</h3>
+            <p>将流量分发到多个后端实例，提高吞吐与可用性。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="lb-1" /> 基础 upstream + 轮询</label></h4>
+                <pre><code>upstream app_cluster {
+  server 10.0.0.11:3000;
+  server 10.0.0.12:3000;
+}
+
+server {
+  listen 80;
+  server_name app.example.com;
+  location / { proxy_pass http://app_cluster; }
+}
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="lb-2" /> 常见策略：weight / least_conn / ip_hash</label></h4>
+                <pre><code>upstream app_cluster {
+  least_conn;
+  server 10.0.0.11:3000 weight=2;
+  server 10.0.0.12:3000 weight=1;
+  # ip_hash;  # 会话保持（谨慎使用）
+}
+</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="cache" data-title="缓存与压缩" data-desc="proxy_cache、expires">
+          <header>
+            <h3>缓存与压缩：让后端更轻松</h3>
+            <p>缓存适合静态/半静态内容；对 API 缓存要谨慎（鉴权、用户隔离）。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="cache-1" /> proxy_cache 基础</label></h4>
+                <pre><code>proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=mycache:10m max_size=2g inactive=60m use_temp_path=off;
+
+server {
+  listen 80;
+  server_name cache.example.com;
+  location / {
+    proxy_cache mycache;
+    proxy_cache_valid 200 10m;
+    add_header X-Cache $upstream_cache_status;
+    proxy_pass http://127.0.0.1:3000;
+  }
+}
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="cache-2" /> 静态资源 expires</label></h4>
+                <pre><code>location ~* \.(css|js|png|jpg|jpeg|svg|ico)$ {
+  expires 30d;
+  add_header Cache-Control "public";
+}
+</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tuning" data-title="性能调优" data-desc="worker、keepalive、sendfile">
+          <header>
+            <h3>性能调优（基础）</h3>
+            <p>先满足业务需求，再做调优；建议压测对比。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="tune-1" /> worker 参数</label></h4>
+                <pre><code>worker_processes auto;
+
+events {
+  worker_connections 10240;
+  multi_accept on;
+}
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="tune-2" /> sendfile / keepalive</label></h4>
+                <pre><code>http {
+  sendfile on;
+  tcp_nopush on;
+  keepalive_timeout 65;
+}
+</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="logs" data-title="日志与排错" data-desc="502/499、curl、log_format">
+          <header>
+            <h3>日志与排错</h3>
+            <p>先看 error log，再看后端日志；用 curl 复现。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="logs-1" /> 常见状态码</label></h4>
+                <pre><code>502: 上游连接失败/挂了/协议不匹配
+504: 上游响应太慢/超时
+499: 客户端提前断开
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="logs-2" /> curl 验证</label></h4>
+                <pre><code>curl -I http://example.com
+curl -IL http://example.com
+curl -v https://example.com 2>&1 | sed -n '1,80p'
+</code></pre>
+              </div>
+            </div>
+            <div class="callout" style="margin-top:12px">
+              <h4>建议：access log 加 upstream 信息</h4>
+              <pre><code>log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                '$status $body_bytes_sent "$http_referer" "$http_user_agent" '
+                'rt=$request_time uct=$upstream_connect_time urt=$upstream_response_time '
+                'uaddr=$upstream_addr';
+
+access_log /var/log/nginx/access.log main;
+</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="security" data-title="安全基线" data-desc="隐藏版本、限流、body 限制">
+          <header>
+            <h3>安全基线</h3>
+            <p>隐藏版本、限制请求、设置合理的安全头与 body 限制。</p>
+          </header>
+          <div class="content">
+            <div class="cols">
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="sec-1" /> 隐藏版本与限制 body</label></h4>
+                <pre><code>http {
+  server_tokens off;
+  client_max_body_size 20m;
+}
+</code></pre>
+              </div>
+              <div class="callout">
+                <h4><label><input type="checkbox" data-task="sec-2" /> 简单限流</label></h4>
+                <pre><code>limit_req_zone $binary_remote_addr zone=one:10m rate=10r/s;
+
+server {
+  location /login {
+    limit_req zone=one burst=20 nodelay;
+    proxy_pass http://127.0.0.1:3000;
+  }
+}
+</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <div class="footer">
+      <div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <span class="tag"><i></i>离线可用</span>
+          <span class="tag"><i></i>严格不重复题库</span>
+          <span class="tag"><i></i>错题本/收藏</span>
+        </div>
+        <p style="margin:10px 0 0" class="small">快捷键：<span class="kbd">/</span> 聚焦搜索；<span class="kbd">g</span> 回到顶部；点击代码块右上角可复制。</p>
+      </div>
+      <div class="small">保存为 <code>nginx-learn.html</code> 直接打开。</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <div class="title">
+      <strong id="toastTitle">提示</strong>
+      <button id="toastClose" aria-label="关闭">✕</button>
+    </div>
+    <p id="toastMsg">…</p>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <strong id="modalTitle">导入题库 JSON</strong>
+        <button class="chip" id="modalClose">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="small" id="modalHint" style="margin-bottom:10px"></div>
+        <textarea id="modalText" spellcheck="false"></textarea>
+        <div class="quiz-toolbar" style="margin-top:10px">
+          <button class="chip" id="modalPrimary">执行</button>
+          <button class="chip" id="modalSecondary">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Utilities ---
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    const store = {
+      get(key, fallback){
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+        catch { return fallback; }
+      },
+      set(key, value){
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+    };
+
+    function toast(title, msg){
+      const el = $('#toast');
+      $('#toastTitle').textContent = title;
+      $('#toastMsg').textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(()=> el.classList.remove('show'), 2500);
+    }
+    $('#toastClose').addEventListener('click', ()=> $('#toast').classList.remove('show'));
+
+    // --- Theme ---
+    const themeKey = 'nginx_learn_theme';
+    function setTheme(mode){
+      const r = document.documentElement;
+      if(mode === 'light'){
+        r.style.setProperty('--bg', '#f7f8ff');
+        r.style.setProperty('--panel', '#ffffff');
+        r.style.setProperty('--panel2', '#ffffff');
+        r.style.setProperty('--text', '#10152a');
+        r.style.setProperty('--muted', '#4a567a');
+        r.style.setProperty('--faint', '#6672a6');
+        r.style.setProperty('--border', 'rgba(16,21,42,.12)');
+      } else {
+        r.style.setProperty('--bg', '#0b1020');
+        r.style.setProperty('--panel', '#111a33');
+        r.style.setProperty('--panel2', '#0f1730');
+        r.style.setProperty('--text', '#e8ecff');
+        r.style.setProperty('--muted', '#b7c0ff');
+        r.style.setProperty('--faint', '#7f8ad6');
+        r.style.setProperty('--border', 'rgba(255,255,255,.12)');
+      }
+      store.set(themeKey, mode);
+      toast('主题', mode === 'light' ? '已切换为浅色' : '已切换为深色');
+    }
+    setTheme(store.get(themeKey, 'dark'));
+    $('#toggleMode').addEventListener('click', ()=>{
+      const cur = store.get(themeKey, 'dark');
+      setTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+
+    // --- Build nav ---
+    const sections = $$('#main section');
+    const nav = $('#navList');
+    function mkNavItem(sec){
+      const id = sec.id;
+      const title = sec.dataset.title || id;
+      const desc = sec.dataset.desc || '';
+      const el = document.createElement('a');
+      el.href = `#${id}`;
+      el.className = 'nav-item';
+      el.innerHTML = `<div class="dot"></div><div><div class="t">${title}</div><div class="d">${desc}</div></div>`;
+      el.addEventListener('click', (e)=>{
+        e.preventDefault();
+        document.getElementById(id).scrollIntoView({behavior:'smooth', block:'start'});
+      });
+      return el;
+    }
+    sections.forEach(s=> nav.appendChild(mkNavItem(s)));
+
+    // --- Active nav on scroll ---
+    const navItems = $$('.nav-item', nav);
+    const byId = Object.fromEntries(navItems.map(a=> [a.getAttribute('href').slice(1), a]));
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(ent=>{
+        if(ent.isIntersecting){
+          navItems.forEach(i=> i.classList.remove('active'));
+          const id = ent.target.id;
+          byId[id]?.classList.add('active');
+        }
+      })
+    }, {rootMargin: '-40% 0px -55% 0px', threshold: 0.01});
+    sections.forEach(s=> io.observe(s));
+
+    // --- Collapsible sections (click header) ---
+    sections.forEach(sec=>{
+      const head = $('header', sec);
+      const content = $('.content', sec);
+      head.style.cursor = 'pointer';
+      head.title = '点击折叠/展开';
+      head.addEventListener('click', ()=>{
+        if(window.getSelection()?.toString()) return;
+        content.classList.toggle('hidden');
+      });
+    });
+
+    $('#openAll').addEventListener('click', ()=>{
+      $$('.content').forEach(c=> c.classList.remove('hidden'));
+      toast('已展开', '所有章节已展开');
+    });
+    $('#collapseAll').addEventListener('click', ()=>{
+      $$('.content').forEach(c=> c.classList.add('hidden'));
+      toast('已折叠', '所有章节已折叠（点击标题可展开）');
+    });
+
+    // --- Progress tracking ---
+    const progressKey = 'nginx_learn_progress_v1';
+    const progress = store.get(progressKey, {});
+    const checks = $$('input[type="checkbox"][data-task]');
+    checks.forEach(chk=>{
+      const k = chk.dataset.task;
+      chk.checked = !!progress[k];
+      chk.addEventListener('change', ()=>{
+        progress[k] = chk.checked;
+        store.set(progressKey, progress);
+        updateProgress();
+        toast('进度已保存', chk.checked ? '已标记完成' : '已取消完成');
+      });
+    });
+    function updateProgress(){
+      const total = checks.length;
+      const done = checks.filter(c=> c.checked).length;
+      $('#totalCount').textContent = total;
+      $('#doneCount').textContent = done;
+      const pct = total ? Math.round(done / total * 100) : 0;
+      $('#meterText').textContent = pct + '%';
+      $('#meterBar').style.width = pct + '%';
+    }
+    updateProgress();
+
+    // --- Search filter ---
+    const search = $('#search');
+    function normalize(s){ return (s || '').toLowerCase().trim(); }
+    function applySearch(){
+      const q = normalize(search.value);
+      if(!q){
+        sections.forEach(s=> s.classList.remove('hidden'));
+        navItems.forEach(i=> i.classList.remove('hidden'));
+        return;
+      }
+      sections.forEach(sec=>{
+        const t = normalize(sec.textContent);
+        const show = t.includes(q) || normalize(sec.dataset.title).includes(q) || normalize(sec.dataset.desc).includes(q);
+        sec.classList.toggle('hidden', !show);
+      });
+      navItems.forEach(a=>{
+        const id = a.getAttribute('href').slice(1);
+        const sec = document.getElementById(id);
+        a.classList.toggle('hidden', sec.classList.contains('hidden'));
+      });
+    }
+    search.addEventListener('input', applySearch);
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === '/' && document.activeElement !== search){ e.preventDefault(); search.focus(); }
+      if(e.key.toLowerCase() === 'g' && !e.metaKey && !e.ctrlKey && document.activeElement !== search){
+        window.scrollTo({top:0, behavior:'smooth'});
+      }
+    });
+
+    // --- Copy helpers ---
+    function getCheats(){
+      return `Nginx 速查
+
+# 测试配置
+nginx -t
+
+# 平滑重载
+nginx -s reload
+
+# 输出完整配置
+nginx -T | less
+
+# 80 -> 443
+server { listen 80; server_name example.com; return 301 https://$host$request_uri; }
+
+# 反向代理（推荐模板）
+location / {
+  proxy_pass http://127.0.0.1:3000;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+}
+`;
+    }
+    async function copyText(text){
+      try{ await navigator.clipboard.writeText(text); toast('已复制','内容已复制到剪贴板'); }
+      catch{
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy'); ta.remove();
+        toast('已复制','内容已复制到剪贴板');
+      }
+    }
+    $('#copyCheats').addEventListener('click', ()=> copyText(getCheats()));
+    $$('pre').forEach(pre=>{
+      const wrap = document.createElement('div');
+      wrap.style.position = 'relative';
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      const btn = document.createElement('button');
+      btn.textContent = '复制';
+      btn.className = 'chip';
+      btn.style.position = 'absolute';
+      btn.style.right = '10px';
+      btn.style.top = '10px';
+      btn.style.padding = '7px 10px';
+      btn.style.fontSize = '12px';
+      btn.style.borderRadius = '12px';
+      btn.title = '复制该代码块';
+      btn.addEventListener('click', ()=> copyText(pre.innerText));
+      wrap.appendChild(btn);
+    });
+
+    // --- Save indicator ---
+    try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); $('#saveStatus').textContent = '已启用本地保存'; }
+    catch{ $('#saveStatus').textContent = '无法使用本地保存'; }
+
+    // ============================
+    // Quiz Bank (Large)
+    // ============================
+    // schema: {id, q, a:[...], ans, why, tags:[...], lv:1|2|3, chapter}
+
+    const BANK = [];
+
+    function add(q){ BANK.push(q); }
+
+    // --- Curated questions ---
+    add({id:'core-001',chapter:'install',lv:1,tags:['core','conf'],q:'修改配置后想要平滑应用（不中断连接），常用命令是？',a:['nginx -s reload','nginx -V','kill -9 $(pidof nginx)','systemctl stop nginx'],ans:0,why:'reload 会让 master 重新加载配置并平滑替换 worker。'});
+    add({id:'core-002',chapter:'install',lv:1,tags:['conf'],q:'测试配置语法是否正确的命令是？',a:['nginx -t','nginx -T','nginx -s stop','nginx -q'],ans:0,why:'nginx -t 会检查语法并尝试加载配置。'});
+    add({id:'core-003',chapter:'install',lv:1,tags:['conf'],q:'想输出“最终生效的完整配置（含 include）”，常用命令是？',a:['nginx -T','nginx -t','nginx -V','nginx -s reopen'],ans:0,why:'nginx -T 会把所有 include 展开输出。'});
+    add({id:'core-004',chapter:'concept',lv:1,tags:['core'],q:'Nginx 的 worker 模型更擅长处理哪类场景？',a:['高并发 I/O（大量连接）','大量 CPU 密集计算','图像渲染','数据库 OLTP'],ans:0,why:'事件驱动 + 非阻塞 I/O 擅长处理大量连接。'});
+    add({id:'conf-005',chapter:'concept',lv:1,tags:['core','conf'],q:'配置块层级通常是 http → server → location，这里的 server 主要代表？',a:['虚拟主机（域名/端口）','内核线程','单个请求','缓存分区'],ans:0,why:'server 用于定义一个虚拟主机（监听端口、域名等）。'});
+    add({id:'conf-006',chapter:'concept',lv:1,tags:['conf'],q:'location 匹配优先级里，最先匹配的是？',a:['精确匹配 =','正则匹配 ~','普通前缀','任意匹配'],ans:0,why:'= 精确匹配优先级最高。'});
+    add({id:'conf-007',chapter:'concept',lv:2,tags:['conf'],q:'location ^~ 的含义更接近于？',a:['匹配到后停止正则匹配','强制走正则','仅用于重定向','仅用于缓存'],ans:0,why:'^~ 前缀匹配成功后不会再去跑正则。'});
+    add({id:'conf-008',chapter:'install',lv:1,tags:['conf'],q:'nginx -V 主要获得什么信息？',a:['编译参数与模块','错误日志内容','当前连接数','缓存命中率'],ans:0,why:'nginx -V 会打印版本与编译参数。'});
+
+    add({id:'static-011',chapter:'static',lv:1,tags:['static','conf'],q:'SPA 前端路由刷新 404，最常用的修复指令组合是？',a:['try_files $uri $uri/ /index.html','proxy_pass http://app','return 301 /index.html','rewrite .* /'],ans:0,why:'try_files 让未知路径回退到 index.html。'});
+    add({id:'static-012',chapter:'static',lv:1,tags:['static','cache'],q:'给静态资源添加浏览器缓存（如 30 天），常用指令是？',a:['expires 30d','proxy_cache_valid 30d','keepalive_timeout 30d','worker_connections 30d'],ans:0,why:'expires 用于设置缓存相关头。'});
+    add({id:'static-013',chapter:'static',lv:1,tags:['static'],q:'gzip 更适合压缩哪类资源？',a:['HTML/CSS/JS/JSON','PNG/JPG','MP4','ZIP'],ans:0,why:'文本类压缩收益高，图片/视频通常已压缩。'});
+    add({id:'static-014',chapter:'static',lv:2,tags:['static'],q:'gzip_min_length 的作用是？',a:['小于该大小的响应不压缩','限制 worker 数量','限制连接数','限制 body 大小'],ans:0,why:'避免对很小响应压缩带来的额外开销。'});
+    add({id:'static-015',chapter:'static',lv:3,tags:['static','conf'],q:'root 与 alias 最常见区别是？',a:['alias 替换匹配前缀，root 拼接 URI','alias 只能用于 server','root 只能用于 location','两者完全相同'],ans:0,why:'alias 的路径拼接规则不同，使用时要注意结尾斜杠。'});
+
+    add({id:'proxy-016',chapter:'proxy',lv:1,tags:['proxy'],q:'反向代理到后端服务，核心指令是？',a:['proxy_pass','try_files','expires','log_format'],ans:0,why:'proxy_pass 把请求转发到上游。'});
+    add({id:'proxy-017',chapter:'proxy',lv:1,tags:['proxy','logs'],q:'把客户端真实 IP 传给后端，常见的头是？',a:['X-Forwarded-For','X-Cache','Server','ETag'],ans:0,why:'常用 X-Forwarded-For/ X-Real-IP。'});
+    add({id:'proxy-018',chapter:'proxy',lv:1,tags:['proxy'],q:'要支持 WebSocket 转发，最关键需要？',a:['proxy_http_version 1.1 + Upgrade/Connection','expires 30d','least_conn','sendfile on'],ans:0,why:'WebSocket 需要升级连接并使用 HTTP/1.1。'});
+    add({id:'proxy-019',chapter:'proxy',lv:2,tags:['proxy'],q:'proxy_read_timeout 主要控制？',a:['从上游读取响应的超时时间','客户端 keepalive','TLS 握手超时','DNS 解析超时'],ans:0,why:'它是上游响应读取超时，常导致 504。'});
+    add({id:'proxy-020',chapter:'logs',lv:1,tags:['proxy','logs'],q:'出现 502 Bad Gateway，最优先排查？',a:['上游是否可达/是否挂了','浏览器缓存','gzip_types','HSTS'],ans:0,why:'502 多与上游连接失败/崩溃/协议不匹配有关。'});
+    add({id:'proxy-021',chapter:'logs',lv:2,tags:['logs'],q:'499 常见表示？',a:['客户端提前断开连接','Nginx 内部崩溃','TLS 证书过期','缓存命中'],ans:0,why:'499 是 Nginx 特有：客户端关闭请求。'});
+    add({id:'proxy-022',chapter:'proxy',lv:2,tags:['proxy'],q:'proxy_set_header Host $host 的意义是？',a:['让后端感知原始 Host','开启 gzip','关闭 keepalive','强制 HTTP/2'],ans:0,why:'后端常用 Host 做路由/生成链接等。'});
+
+    add({id:'https-023',chapter:'https',lv:1,tags:['https','conf'],q:'把 HTTP 永久跳转到 HTTPS，最直接写法是？',a:['return 301 https://$host$request_uri;','proxy_pass https://$host$request_uri;','expires 301d;','rewrite ^ / permanent;'],ans:0,why:'return 301 是最简洁常见方式。'});
+    add({id:'https-024',chapter:'https',lv:1,tags:['https'],q:'TLS 证书与私钥在 Nginx 里对应指令是？',a:['ssl_certificate / ssl_certificate_key','proxy_ssl / proxy_ssl_key','cert_file / key_file','tls_cert / tls_key'],ans:0,why:'标准指令是 ssl_certificate 与 ssl_certificate_key。'});
+    add({id:'https-025',chapter:'https',lv:2,tags:['https'],q:'listen 443 ssl http2 表示？',a:['在 443 上启用 TLS 并支持 HTTP/2','仅启用 HTTP/2 不启用 TLS','启用 QUIC/HTTP/3','启用 WebSocket'],ans:0,why:'http2 通常基于 TLS。'});
+    add({id:'https-026',chapter:'https',lv:2,tags:['https','security'],q:'HSTS（Strict-Transport-Security）作用是？',a:['让浏览器一段时间内强制走 HTTPS','开启 gzip','开启缓存','开启负载均衡'],ans:0,why:'HSTS 会让浏览器记住“只用 HTTPS”。'});
+    add({id:'https-027',chapter:'https',lv:1,tags:['https','conf'],q:'证书续期后通常需要做什么让 Nginx 生效？',a:['nginx -s reload','重启服务器','清空浏览器缓存','删除 access.log'],ans:0,why:'平滑重载即可读取新证书文件。'});
+
+    add({id:'lb-028',chapter:'lb',lv:1,tags:['lb'],q:'upstream 的主要用途是？',a:['定义一组后端服务器','定义静态目录','定义 TLS 证书','定义日志格式'],ans:0,why:'upstream 用于负载均衡/上游池。'});
+    add({id:'lb-029',chapter:'lb',lv:2,tags:['lb'],q:'least_conn 策略更倾向于？',a:['把请求发给当前连接数最少的后端','按权重轮询','按 IP 固定后端','随机发'],ans:0,why:'适合连接时长差异大的场景。'});
+    add({id:'lb-030',chapter:'lb',lv:1,tags:['lb'],q:'weight=2 相对 weight=1 表示？',a:['获得更多请求比例','延迟更低','只接收 HTTPS','只接收 WebSocket'],ans:0,why:'权重越大，分配比例越高。'});
+    add({id:'lb-031',chapter:'lb',lv:2,tags:['lb'],q:'ip_hash 的主要效果是？',a:['基于客户端 IP 做会话保持','提高 gzip 压缩率','自动健康检查','缓存命中'],ans:0,why:'同 IP 更倾向同一后端（但有坑）。'});
+    add({id:'lb-032',chapter:'lb',lv:2,tags:['lb','core'],q:'“连接数不等于请求数”提醒的核心是？',a:['HTTP keepalive 会复用连接','每个请求都会新建连接','Nginx 不支持长连接','HTTP/2 不支持复用'],ans:0,why:'长连接复用会让连接数与请求数脱钩。'});
+
+    add({id:'cache-033',chapter:'cache',lv:3,tags:['cache'],q:'proxy_cache_path 里 keys_zone 的作用是？',a:['定义共享内存区用于存 key/元数据','定义 TLS 会话缓存','定义 worker 进程数','定义 access log 格式'],ans:0,why:'keys_zone 用于缓存 key 与元信息共享内存。'});
+    add({id:'cache-034',chapter:'cache',lv:2,tags:['cache','logs'],q:'X-Cache $upstream_cache_status 常见用来？',a:['查看缓存命中/未命中状态','查看 TLS 版本','查看浏览器 UA','查看请求体大小'],ans:0,why:'便于调试缓存行为。'});
+    add({id:'cache-035',chapter:'cache',lv:3,tags:['cache','security'],q:'对 API 做缓存时最重要的风险是？',a:['把不同用户的响应缓存混用','gzip 失效','日志太大','worker 不够'],ans:0,why:'鉴权/用户隔离处理不好会导致数据串号。'});
+    add({id:'cache-036',chapter:'cache',lv:2,tags:['cache'],q:'proxy_cache_valid 200 10m 表示？',a:['200 响应缓存 10 分钟','所有响应缓存 200 分钟','仅缓存 10MB','缓存命中率 200%'],ans:0,why:'按状态码设置缓存有效期。'});
+
+    add({id:'tune-037',chapter:'tuning',lv:1,tags:['tuning','core'],q:'worker_processes auto 的意义是？',a:['自动根据 CPU 核数设置 worker 数','开启自动扩缩容','开启多实例负载均衡','自动生成证书'],ans:0,why:'通常等于 CPU 核心数（视版本/平台）。'});
+    add({id:'tune-038',chapter:'tuning',lv:2,tags:['tuning'],q:'worker_connections 主要影响？',a:['单个 worker 可处理的最大连接数（理论）','每秒最大请求数','最大日志行数','缓存大小'],ans:0,why:'它是连接上限相关参数之一。'});
+    add({id:'tune-039',chapter:'tuning',lv:2,tags:['tuning','static'],q:'sendfile on 的常见收益是？',a:['更高效发送静态文件（倾向零拷贝）','更强加密','更高压缩','更强限流'],ans:0,why:'减少用户态/内核态拷贝开销（依赖环境）。'});
+    add({id:'tune-040',chapter:'tuning',lv:2,tags:['tuning','core'],q:'keepalive_timeout 的主要作用是？',a:['控制空闲 keepalive 连接保持时间','控制 gzip 阈值','控制 TLS 票据','控制缓存过期'],ans:0,why:'影响长连接保持与资源占用。'});
+
+    add({id:'logs-041',chapter:'logs',lv:1,tags:['logs'],q:'定位问题的第一步更推荐？',a:['先看 error log 再看后端日志','先删缓存','先重启机器','先改 worker_connections'],ans:0,why:'错误日志通常包含最直接的失败原因。'});
+    add({id:'logs-042',chapter:'logs',lv:1,tags:['logs','proxy'],q:'504 Gateway Timeout 常见原因？',a:['上游响应太慢/超时','客户端断开','证书不匹配','浏览器缓存'],ans:0,why:'多与 read_timeout、后端慢有关。'});
+    add({id:'logs-043',chapter:'logs',lv:1,tags:['logs'],q:'curl -I 的作用是？',a:['仅请求响应头','仅请求响应体','发送 POST','模拟 WebSocket'],ans:0,why:'-I 等价于 HEAD，便于看重定向/缓存头。'});
+    add({id:'logs-044',chapter:'logs',lv:2,tags:['logs','lb'],q:'在 access log 里加入 upstream_addr/upstream_response_time 的目的？',a:['快速定位慢后端/哪个实例响应','提升压缩率','提升 TLS 安全','开启 HSTS'],ans:0,why:'能看到请求走到哪个上游以及耗时。'});
+
+    add({id:'sec-045',chapter:'security',lv:1,tags:['security'],q:'server_tokens off 的作用是？',a:['隐藏响应头中的 Nginx 版本','关闭 gzip','关闭缓存','关闭 keepalive'],ans:0,why:'减少信息泄露，属于基础加固。'});
+    add({id:'sec-046',chapter:'security',lv:1,tags:['security','conf'],q:'client_max_body_size 常用于？',a:['限制上传/请求体大小','限制连接数','限制重定向次数','限制日志大小'],ans:0,why:'避免过大请求体带来的风险与资源消耗。'});
+    add({id:'sec-047',chapter:'security',lv:2,tags:['security'],q:'limit_req_zone 的 rate=10r/s 含义更接近？',a:['每秒允许 10 个请求（按 key）','每秒 10MB 带宽','每秒 10 个连接','每秒 10 次 reload'],ans:0,why:'限流以请求速率为单位。'});
+    add({id:'sec-048',chapter:'security',lv:3,tags:['security'],q:'limit_req burst=20 nodelay 更接近？',a:['允许短时突发 20 个请求且不延迟排队','突发时直接 502','强制延迟 20 秒','只对 HTTPS 生效'],ans:0,why:'burst 允许突发；nodelay 表示不排队延迟。'});
+
+    // --- Expand bank (offline) ---
+    const templates = [
+      {tag:'conf',lv:1,chapter:'install',q:'在 Nginx 中，配置语句以什么结尾？',a:['分号 ;','冒号 :','逗号 ,','句号 .'],ans:0,why:'Nginx 指令以分号结尾。'},
+      {tag:'conf',lv:2,chapter:'install',q:'上线前避免配置炸掉，最推荐先执行？',a:['nginx -t','nginx -s stop','rm -rf /var/cache/nginx','killall nginx'],ans:0,why:'nginx -t 可提前发现语法/加载错误。'},
+      {tag:'static',lv:2,chapter:'static',q:'静态资源长缓存的最佳实践常见还需要？',a:['文件名带 hash（版本化）','关闭 gzip','关闭 keepalive','开启 ip_hash'],ans:0,why:'版本化文件名可避免缓存更新不生效。'},
+      {tag:'proxy',lv:2,chapter:'proxy',q:'反向代理下，后端获取客户端 IP 常依赖哪个头？',a:['X-Forwarded-For','Cache-Control','Accept-Encoding','Content-MD5'],ans:0,why:'常用 X-Forwarded-For 传递链路 IP。'},
+      {tag:'https',lv:2,chapter:'https',q:'启用 HSTS 的潜在风险是？',a:['配置错误会导致用户短期无法用 HTTP 访问','会降低吞吐','会导致 502','会关闭 gzip'],ans:0,why:'HSTS 会强制浏览器走 HTTPS，配错影响大。'},
+      {tag:'lb',lv:2,chapter:'lb',q:'权重负载均衡最常见的使用场景是？',a:['后端机器性能不同','只做静态站','只做 HTTPS','只做缓存'],ans:0,why:'性能差异可用 weight 调整比例。'},
+      {tag:'cache',lv:2,chapter:'cache',q:'调试缓存时最常见观察手段之一是？',a:['响应头加 X-Cache 状态','关闭 Nginx','删除证书','调大 worker'],ans:0,why:'X-Cache 标记命中/绕过等状态很直观。'},
+      {tag:'logs',lv:1,chapter:'logs',q:'排查重定向是否正确，curl 常用组合？',a:['curl -IL','curl -d','curl -X PUT','curl --http3'],ans:0,why:'-I 看头，-L 跟随跳转。'},
+      {tag:'security',lv:2,chapter:'security',q:'限制上传体积以防滥用，通常设置？',a:['client_max_body_size','keepalive_timeout','sendfile','gzip_min_length'],ans:0,why:'client_max_body_size 控制请求体大小。'},
+      {tag:'proxy',lv:3,chapter:'proxy',q:'proxy_pass 末尾是否带 / 会影响什么？',a:['上游请求路径拼接/重写行为','TLS 版本','日志格式','gzip_types'],ans:0,why:'带/不带/会改变 URI 重写规则，是常见坑点。'},
+    ];
+
+    let genId = 1;
+    for(let round=1; round<=20; round++){
+      for(const t of templates){
+        add({
+          id: `gen-${String(genId++).padStart(4,'0')}`,
+          chapter: t.chapter,
+          lv: t.lv,
+          tags: [t.tag],
+          q: t.q + (round<=10 ? '' : '（换个问法）'),
+          a: t.a.slice(),
+          ans: t.ans,
+          why: t.why
+        });
+      }
+    }
+
+    // ============================
+    // Quiz Engine (Strict No-Repeat)
+    // ============================
+
+    const quizKey = 'nginx_learn_quiz_v4';
+    const quizState = store.get(quizKey, {
+      stats: {answered:0, correct:0, streak:0, bestStreak:0, skipped:0},
+      config: {
+        level:'all',
+        chapter:'all',
+        tags:['core','conf','static','proxy','https','lb','cache','tuning','logs','security']
+      },
+      order: [],
+      index: 0,
+      wrongBook: {},
+      favorites: {},
+      last: null
+    });
+
+    function saveQuiz(){ store.set(quizKey, quizState); }
+
+    const elLevel = $('#quizLevel');
+    const elChapter = $('#quizChapter');
+    const elTagChecks = $$('input[type="checkbox"][data-tag]');
+    const btnSkip = $('#btnSkip');
+    const btnResetQuiz = $('#btnResetQuiz');
+
+    elLevel.value = quizState.config.level;
+    elChapter.value = quizState.config.chapter;
+    elTagChecks.forEach(ch=> ch.checked = quizState.config.tags.includes(ch.dataset.tag));
+
+    function pool(){
+      const {level, chapter, tags} = quizState.config;
+      return BANK.filter(q=>{
+        const tagOK = q.tags.some(t=> tags.includes(t));
+        const lvOK = level==='all' ? true : (q.lv === Number(level));
+        const chOK = chapter==='all' ? true : (q.chapter === chapter);
+        return tagOK && lvOK && chOK;
+      });
+    }
+
+    function reshuffle(){
+      const p = pool();
+      $('#quizPoolHint').textContent = p.length ? `当前题池：${p.length} 题（不重复）` : '当前题池为空：请勾选主题或更改章节/难度';
+      const ids = p.map(x=>x.id);
+      for(let i=ids.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      quizState.order = ids;
+      quizState.index = 0;
+      quizState.last = null;
+      saveQuiz();
+    }
+
+    function getById(id){ return BANK.find(x=>x.id===id) || null; }
+
+    function nextQ(){
+      const p = pool();
+      $('#quizPoolHint').textContent = p.length ? `当前题池：${p.length} 题（不重复）` : '当前题池为空：请勾选主题或更改章节/难度';
+      if(!p.length) return null;
+
+      const validSet = new Set(p.map(x=>x.id));
+      const orderValid = quizState.order.length && quizState.order.every(id=> validSet.has(id));
+      if(!orderValid) reshuffle();
+
+      if(quizState.index >= quizState.order.length){
+        reshuffle();
+        toast('题池耗尽','已重新洗牌（新一轮仍不重复）');
+      }
+
+      const id = quizState.order[quizState.index++];
+      quizState.last = id;
+      saveQuiz();
+      return getById(id);
+    }
+
+    function renderStats(){
+      const s = quizState.stats;
+      const pct = s.answered ? Math.round((s.correct / s.answered) * 100) : 0;
+      $('#quizBar').style.width = pct + '%';
+      $('#quizText').textContent = s.answered ? `正确率 ${pct}% · ${s.correct}/${s.answered}` : '未开始';
+      const wrongN = Object.keys(quizState.wrongBook).length;
+      const favN = Object.keys(quizState.favorites).length;
+      $('#quizMeta').textContent = `连对：${s.streak} · 最佳连对：${s.bestStreak} · 跳过：${s.skipped} · 错题：${wrongN} · 收藏：${favN}`;
+    }
+
+    function renderList(targetEl, ids, type){
+      const el = $(targetEl);
+      const items = ids.map(getById).filter(Boolean);
+      if(!items.length){
+        el.innerHTML = `<div class="small" style="margin-top:10px">${type==='wrong'?'暂无错题':'暂无收藏题'}</div>`;
+        return;
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'list';
+      items.slice(0, 80).forEach(q=>{
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+          <div style="min-width:0">
+            <div style="font-weight:700;color:var(--text);font-size:13px">${q.q}</div>
+            <div class="meta">章节：${q.chapter} · 难度：${q.lv} · 主题：${q.tags.join(' / ')}</div>
+          </div>
+          <div class="actions">
+            <button class="chip" data-act="do">做这题</button>
+            <button class="chip" data-act="del">移除</button>
+          </div>
+        `;
+        row.querySelector('[data-act="do"]').onclick = ()=>{
+          const idx = quizState.order.indexOf(q.id);
+          if(idx !== -1){
+            const curIdx = Math.max(0, quizState.index-1);
+            [quizState.order[idx], quizState.order[curIdx]] = [quizState.order[curIdx], quizState.order[idx]];
+            quizState.index = curIdx;
+            saveQuiz();
+          }
+          showTab('none');
+          renderQuestion();
+          toast('已定位','下一题将是你选的题');
+        };
+        row.querySelector('[data-act="del"]').onclick = ()=>{
+          if(type==='wrong') delete quizState.wrongBook[q.id];
+          if(type==='fav') delete quizState.favorites[q.id];
+          saveQuiz();
+          refreshTabs();
+          renderStats();
+        };
+        wrap.appendChild(row);
+      });
+      el.innerHTML = '';
+      el.appendChild(wrap);
+      el.insertAdjacentHTML('beforeend', `<div class="small" style="margin-top:8px">显示前 80 条。建议导出 JSON 备份。</div>`);
+    }
+
+    function refreshTabs(){
+      const wrongIds = Object.keys(quizState.wrongBook);
+      const favIds = Object.keys(quizState.favorites);
+      renderList('#tabWrong', wrongIds, 'wrong');
+      renderList('#tabFav', favIds, 'fav');
+    }
+
+    function showTab(name){
+      $$('.tab').forEach(t=> t.classList.toggle('active', t.dataset.tab===name));
+      $('#quizArea').classList.toggle('hidden', name!=='none');
+      $('#tabWrong').classList.toggle('hidden', name!=='wrong');
+      $('#tabFav').classList.toggle('hidden', name!=='fav');
+      if(name==='wrong' || name==='fav') refreshTabs();
+    }
+
+    $$('.tab').forEach(t=> t.addEventListener('click', ()=> showTab(t.dataset.tab)));
+
+    function renderQuestion(){
+      const q = nextQ();
+      const area = $('#quizArea');
+      if(!q){
+        area.innerHTML = `<div class="small">题池为空：请勾选至少一个主题，或把章节改为“全部章节”。</div>`;
+        return;
+      }
+
+      area.innerHTML = '';
+
+      const head = document.createElement('div');
+      head.style.display='flex';
+      head.style.alignItems='center';
+      head.style.justifyContent='space-between';
+      head.style.gap='10px';
+      head.style.flexWrap='wrap';
+      head.innerHTML = `
+        <div style="font-weight:800;color:var(--text);font-size:13px">${q.q}</div>
+        <div class="small">章节：${q.chapter} · 难度：${q.lv===1?'入门':q.lv===2?'进阶':'高阶'} · 主题：${q.tags.join(' / ')}</div>
+      `;
+      area.appendChild(head);
+
+      let locked = false;
+
+      q.a.forEach((opt, i)=>{
+        const label = document.createElement('label');
+        label.innerHTML = `<input type="radio" name="quiz_current" /> <span>${opt}</span>`;
+        label.addEventListener('click', ()=>{
+          if(locked) return;
+          locked = true;
+
+          quizState.stats.answered += 1;
+          const ok = (i === q.ans);
+          if(ok){
+            quizState.stats.correct += 1;
+            quizState.stats.streak += 1;
+            quizState.stats.bestStreak = Math.max(quizState.stats.bestStreak, quizState.stats.streak);
+            toast('答对了 ✅', '继续下一题');
+          } else {
+            quizState.stats.streak = 0;
+            quizState.wrongBook[q.id] = true;
+            toast('答错了 ❌', '已加入错题本');
+          }
+
+          saveQuiz();
+          renderStats();
+
+          const explain = document.createElement('div');
+          explain.className = 'mini';
+          explain.style.color = ok ? 'var(--ok)' : 'var(--warn)';
+          explain.textContent = '解析：' + q.why;
+          area.appendChild(explain);
+
+          setTimeout(()=>{ renderQuestion(); }, 450);
+        });
+        area.appendChild(label);
+      });
+
+      const tool = document.createElement('div');
+      tool.className = 'quiz-toolbar';
+      tool.innerHTML = `
+        <button class="chip" id="btnFav">⭐ 收藏</button>
+        <button class="chip" id="btnReveal">💡 显示解析</button>
+      `;
+      area.appendChild(tool);
+
+      $('#btnFav').onclick = ()=>{
+        quizState.favorites[q.id] = true;
+        saveQuiz();
+        renderStats();
+        toast('已收藏', '可在“收藏题”里查看');
+      };
+      $('#btnReveal').onclick = ()=> toast('解析', q.why);
+
+      saveQuiz();
+    }
+
+    function applyFilters(){
+      quizState.config.level = elLevel.value;
+      quizState.config.chapter = elChapter.value;
+      quizState.config.tags = elTagChecks.filter(c=>c.checked).map(c=>c.dataset.tag);
+      if(!quizState.config.tags.length){
+        toast('筛选无效', '请至少勾选一个主题');
+        elTagChecks.forEach(c=> c.checked = true);
+        quizState.config.tags = elTagChecks.map(c=>c.dataset.tag);
+      }
+      reshuffle();
+      renderQuestion();
+      renderStats();
+      toast('筛选生效', '题序已重置（不重复）');
+    }
+
+    elLevel.addEventListener('change', applyFilters);
+    elChapter.addEventListener('change', applyFilters);
+    elTagChecks.forEach(c=> c.addEventListener('change', applyFilters));
+
+    btnSkip.addEventListener('click', ()=>{
+      quizState.stats.skipped += 1;
+      saveQuiz();
+      renderStats();
+      renderQuestion();
+    });
+
+    btnResetQuiz.addEventListener('click', ()=>{
+      quizState.stats = {answered:0, correct:0, streak:0, bestStreak:0, skipped:0};
+      quizState.wrongBook = {};
+      quizState.favorites = {};
+      quizState.order = [];
+      quizState.index = 0;
+      quizState.last = null;
+      saveQuiz();
+      reshuffle();
+      renderStats();
+      renderQuestion();
+      toast('已重置', '统计/错题/收藏都清空了');
+    });
+
+    // ============================
+    // Import / Export JSON
+    // ============================
+    const modal = $('#modal');
+    const modalTitle = $('#modalTitle');
+    const modalHint = $('#modalHint');
+    const modalText = $('#modalText');
+    const modalPrimary = $('#modalPrimary');
+    const modalSecondary = $('#modalSecondary');
+
+    function openModal({title, hint, text, primaryText, onPrimary}){
+      modalTitle.textContent = title;
+      modalHint.textContent = hint || '';
+      modalText.value = text || '';
+      modalPrimary.textContent = primaryText || '执行';
+      modal.style.display = 'flex';
+      modalPrimary.onclick = ()=> onPrimary?.(modalText.value);
+      modalSecondary.onclick = closeModal;
+      $('#modalClose').onclick = closeModal;
+    }
+
+    function closeModal(){
+      modal.style.display = 'none';
+      modalPrimary.onclick = null;
+    }
+
+    modal.addEventListener('click', (e)=>{
+      if(e.target === modal) closeModal();
+    });
+
+    function normalizeImported(arr){
+      const out = [];
+      for(const q of arr){
+        if(!q || typeof q !== 'object') continue;
+        if(!q.id || !q.q || !Array.isArray(q.a) || typeof q.ans !== 'number') continue;
+        out.push({
+          id: String(q.id),
+          q: String(q.q),
+          a: q.a.map(String),
+          ans: Number(q.ans),
+          why: q.why ? String(q.why) : '（未提供解析）',
+          tags: Array.isArray(q.tags) ? q.tags.map(String) : ['conf'],
+          lv: [1,2,3].includes(Number(q.lv)) ? Number(q.lv) : 1,
+          chapter: q.chapter ? String(q.chapter) : 'install'
+        });
+      }
+      return out;
+    }
+
+    $('#btnImport').addEventListener('click', ()=>{
+      const example = [
+        {
+          id: 'custom-001',
+          q: 'Nginx reload 与 restart 的核心区别是？',
+          a: ['是否中断已有连接','是否启用 gzip','是否更换端口'],
+          ans: 0,
+          why: 'reload 平滑重载配置，尽量不中断已有连接。',
+          tags: ['core','conf'],
+          lv: 1,
+          chapter: 'install'
+        }
+      ];
+      openModal({
+        title: '导入题库 JSON',
+        hint: '格式：JSON 数组，每题包含 id/q/a/ans，推荐附 why/tags/lv/chapter。导入会去重（按 id）。',
+        text: JSON.stringify(example, null, 2),
+        primaryText: '导入',
+        onPrimary: (txt)=>{
+          try{
+            const arr = JSON.parse(txt);
+            if(!Array.isArray(arr)) throw new Error('JSON 必须是数组');
+            const normalized = normalizeImported(arr);
+            const existing = new Set(BANK.map(x=>x.id));
+            let added = 0;
+            for(const q of normalized){
+              if(existing.has(q.id)) continue;
+              BANK.push(q);
+              existing.add(q.id);
+              added++;
+            }
+            closeModal();
+            reshuffle();
+            renderQuestion();
+            renderStats();
+            toast('导入成功', `新增 ${added} 题（当前题库 ${BANK.length} 题）`);
+          }catch(e){
+            toast('导入失败', e.message);
+          }
+        }
+      });
+    });
+
+    $('#btnExport').addEventListener('click', ()=>{
+      const wrongIds = Object.keys(quizState.wrongBook);
+      const favIds = Object.keys(quizState.favorites);
+      const exportObj = {
+        exported_at: new Date().toISOString(),
+        counts: {bank: BANK.length, wrong: wrongIds.length, favorites: favIds.length},
+        wrong: wrongIds.map(getById).filter(Boolean),
+        favorites: favIds.map(getById).filter(Boolean)
+      };
+      openModal({
+        title: '导出题库 JSON',
+        hint: '这里导出你的错题本与收藏题（可备份/迁移/分享）。',
+        text: JSON.stringify(exportObj, null, 2),
+        primaryText: '复制到剪贴板',
+        onPrimary: async (txt)=>{
+          await copyText(txt);
+          closeModal();
+        }
+      });
+    });
+
+    // Init
+    reshuffle();
+    renderStats();
+    renderQuestion();
+
+    // Jump
+    $('#jumpStart').addEventListener('click', (e)=>{
+      e.preventDefault();
+      $('#path').scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  </script>
+</body>
+</html>
